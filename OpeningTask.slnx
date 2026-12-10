@@ -1,3 +1,4 @@
 <Solution>
-  <Project Path="OpeningTask.csproj" />
+  <Project Path="Opn.Core/Opn.Core.csproj" Id="33759be8-d309-4dc7-b538-4088b8af1680" />
+  <Project Path="Opn.Revit/Opn.Revit.csproj" Id="97d9b1d9-b393-4b92-964a-244ab8dbfcd3" />
 </Solution>

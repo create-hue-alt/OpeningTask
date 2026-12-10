@@ -4,11 +4,11 @@
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>a397b0d9-5aa1-40b2-ad36-e9cd8da26e80</ProjectGuid>
+    <ProjectGuid>33759be8-d309-4dc7-b538-4088b8af1680</ProjectGuid>
     <OutputType>Library</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
-    <RootNamespace>OpeningTask</RootNamespace>
-    <AssemblyName>OpeningTask</AssemblyName>
+    <RootNamespace>Opn.Core</RootNamespace>
+    <AssemblyName>Opn.Core</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
