@@ -1,17 +1,7 @@
 ﻿using Opn.Revit.Adapter;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Globalization;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 
 namespace Opn.Revit.UI
 {
@@ -20,12 +10,57 @@ namespace Opn.Revit.UI
     /// </summary>
     public partial class SettingsWindow : Window
     {
-        public SettingsWindow(IList<LinkItem> links) 
+        public SettingsWindow(IList<LinkItem> links)
         {
             InitializeComponent();
             SectionBox.ItemsSource = FamilyNames.Sections;
-            PipeLinBox.ItemsSource = links;
-            HostLinBox.ItemsSource = links;
+            PipeLinkBox.ItemsSource = links;
+            HostLinkBox.ItemsSource = links;
+        }
+
+        public string Section { get; private set; }
+
+        public int PipeLinkId { get; private set; }
+
+        public int HostLinkId { get; private set; }
+
+        public double OffsetMm { get; private set; }
+
+        private void Next_Click(object sender, RoutedEventArgs e)
+        {
+            var pipeLink = PipeLinkBox.SelectedItem as LinkItem;
+            var hostLink = HostLinkBox.SelectedItem as LinkItem;
+
+            if (SectionBox.SelectedItem == null)
+            {
+                ErrorText.Text = "Выберите раздел.";
+                return;
+            }
+
+            if (pipeLink == null || hostLink == null)
+            {
+                ErrorText.Text = "Выберите оба линка.";
+                return;
+            }
+            if (pipeLink.Id == hostLink.Id)
+            {
+                ErrorText.Text = "Линк инженерной модели и линк АР/КР должны быть разными";
+                return;
+            }
+
+            double offset;
+            string text = (OffsetBox.Text ?? string.Empty).Trim().Replace(',','.');
+            if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out offset) || offset < 0)
+            {
+                ErrorText.Text = "Отступ: число не меньше 0, в миллиметрах.";
+                return;
+            }
+
+            Section = (string)SectionBox.SelectedItem;
+            PipeLinkId = pipeLink.Id;
+            HostLinkId = hostLink.Id;
+            OffsetMm = offset;
+            DialogResult = true;
         }
     }
 }

@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Opn.Revit.UI
+﻿namespace Opn.Revit.UI
 {
     /// <summary>
     /// Линк для выпадающего списка: имя и числовой id

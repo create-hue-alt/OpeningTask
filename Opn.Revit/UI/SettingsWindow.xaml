@@ -5,7 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:Opn.Revit.UI"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Title="SettingsWinow"
+    Title="SettingsWindow"
     Width="800"
     ResizeMode="NoResize"
     ShowInTaskbar="False"
@@ -18,21 +18,18 @@
 
         <TextBlock Margin="0,0,0,3" Text="Линк инженерной модели" />
         <ComboBox
-            x:Name="PipeLinBox"
+            x:Name="PipeLinkBox"
             Margin="0,0,0,10"
             DisplayMemberPath="Name" />
 
         <TextBlock Margin="0,0,0,3" Text="Линк АР/КР" />
         <ComboBox
-            x:Name="HostLinBox"
+            x:Name="HostLinkBox"
             Margin="0,0,0,10"
             DisplayMemberPath="Name" />
 
-        <TextBlock Margin="0,0,0,3" Text="Отступ от систкмы, мм" />
-        <ComboBox
-            x:Name="OddsetBox"
-            Margin="0,0,0,10"
-            DisplayMemberPath="Name" />
+        <TextBlock Margin="0,0,0,3" Text="Отступ от системы, мм" />
+        <TextBox x:Name="OffsetBox" Margin="0,0,0,10" />
 
         <TextBlock
             x:Name="ErrorText"
