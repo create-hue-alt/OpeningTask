@@ -1,6 +1,7 @@
 ﻿using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using Opn.Revit.Adapter;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,11 +24,19 @@ namespace Opn.Revit.Cammands
             try
             {
                 var links = LinkProvider.GetLoaded(doc);
+                if (links.Count < 2)
+                {
+                    throw new OpnException("Нужно два загруженных линка: инженерная модель и модель АР/КР.");
+                }
+
+                var window = 
+
+                return Result.Succeeded;
             }
             catch (Exception ex)
             {
                 TaskDialog.Show("ОТВ", ex.Message);
-                return Result.Cancelled
+                return Result.Cancelled;
             }
         }
     }
