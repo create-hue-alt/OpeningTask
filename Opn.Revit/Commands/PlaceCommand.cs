@@ -44,6 +44,16 @@ namespace Opn.Revit.Commands
                     return Result.Cancelled;
                 }
 
+                Reference wallRef = PickService.PickLinked(
+                    uidoc, hostLink, "Выберите стену", e => e is Wall);
+                if (wallRef == null)
+                {
+                    return Result.Cancelled;
+                }
+
+                PipeData pipe = PipeReader.Read(pipeLink, pipeRef);
+                WallData wall = WallReader.Read(hostLink, wallRef, pipe);
+
                 return Result.Succeeded;
             }
             catch (Exception ex)
