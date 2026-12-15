@@ -19,14 +19,16 @@ namespace Opn.Core
         public static Vec3 operator +(Vec3 a, Vec3 b) => new Vec3(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
         public static Vec3 operator -(Vec3 a, Vec3 b) => new Vec3(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
         public static Vec3 operator *(Vec3 a, Vec3 b) => new Vec3(a.X * b.X, a.Y * b.Y, a.Z * b.Z);
+        public static Vec3 operator *(Vec3 a, double k) => new Vec3(a.X * k, a.Y * k, a.Z * k);
+        public static Vec3 operator *(double k, Vec3 a) => new Vec3(a.X * k, a.Y * k, a.Z * k);
 
         public double Dot(Vec3 other) => X * other.X + Y * other.Y + Z * other.Z;
 
-        public double Lenght => Math.Sqrt(Dot(this));
+        public double Length => Math.Sqrt(Dot(this));
 
         public Vec3 Normalized()
         {
-            double length = Lenght;
+            double length = Length;
             return new Vec3(X /  length, Y / length, Z / length);
         }
     }

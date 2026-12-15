@@ -41,6 +41,8 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="CrossingResult.cs" />
+    <Compile Include="OpeningCalculator.cs" />
     <Compile Include="Vec3.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>

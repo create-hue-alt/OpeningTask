@@ -1,10 +1,12 @@
 ﻿using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using Opn.Core;
 using Opn.Revit.Adapter;
 using Opn.Revit.UI;
 using System;
 using System.Windows.Interop;
+using static Opn.Core.CrossingResult;
 
 namespace Opn.Revit.Commands
 {
@@ -35,9 +37,9 @@ namespace Opn.Revit.Commands
                 RevitLinkInstance hostLink = LinkProvider.Get(doc, window.HostLinkId);
 
                 Reference pipeRef = PickService.PickLinked(
-                    uidoc, 
-                    pipeLink, 
-                    "Выберите трубу в линке инженерной модели", 
+                    uidoc,
+                    pipeLink,
+                    "Выберите трубу в линке инженерной модели",
                     e => e is Autodesk.Revit.DB.Plumbing.Pipe);
                 if (pipeRef == null)
                 {
@@ -54,7 +56,21 @@ namespace Opn.Revit.Commands
                 PipeData pipe = PipeReader.Read(pipeLink, pipeRef);
                 WallData wall = WallReader.Read(hostLink, wallRef, pipe);
 
-                return Result.Succeeded;
+                CrossingResult crossing = HostCrossing.Calculate(
+                    pipe.Start, pipe.End, wall.PointA, wall.NormalA, wall.PointB, wall.NormalB);
+                if (!crossing.Ok)
+                { throw new OpnException(crossing.Error); }
+
+                if (Math.Abs(crossing.Normal.Z) > 1e-3)
+                { throw new OpnException("Стена не вертикальна, такие стены не поддерживаются."); }
+
+                double diameter = OpeningCalculator.HoleDiameter(pipe.OuterDiameterMm, window.OffsetMm);
+                Vec3 insertion = OpeningCalculator.WallInsertionPoint(crossing.Center, diameter);
+                double rotation = OpeningCalculator.WallRotation(crossing.Normal);
+
+                op
+
+return Result.Succeeded;
             }
             catch (Exception ex)
             {
