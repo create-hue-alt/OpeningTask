@@ -14,14 +14,7 @@ namespace Opn.Core
         ///<summary>Диаметр отверстия = наружный диаметр трубы + отступ с каждой стороны.</summary>
         public static double HoleDiameter(double pipeOuterDiameter, double offset)
         { return pipeOuterDiameter + 2.0 * offset; }
-
-        /// <summary>
-        /// Точка вставки семейства отверстия в стене. По глубине начало в середине тела,
-        /// по высоте в середине тела.
-        /// </summary>
-        public static Vec3 WallInsertionPoint(Vec3 center, double holeDiameter)
-        { return center; }
-
+                
         /// <summary>
         /// Угол поворота вокруг вертикальной оси (против часовой стрелки, если смотреть сверху),
         /// при котором локальная ось Y семейства (глубина) совпадает с горизонтальной нормалью стены.

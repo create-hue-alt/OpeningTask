@@ -9,7 +9,7 @@
 
         //параметры экземпляра стены, в которые пишем (все свободны, не формулы)
         public const string WallRound = "Круглое";
-        public const string WallDiameter = "_димаетр";
+        public const string WallDiameter = "_диаметр";
         public const string WallDepth = "_глубина";
 
         public static readonly string[] Sections = { "ОВ", 

@@ -65,7 +65,7 @@ namespace Opn.Revit.Commands
                 { throw new OpnException("Стена не вертикальна, такие стены не поддерживаются."); }
 
                 double diameter = OpeningCalculator.HoleDiameter(pipe.OuterDiameterMm, window.OffsetMm);
-                Vec3 insertion = OpeningCalculator.WallInsertionPoint(crossing.Center, diameter);
+                Vec3 insertion = crossing.Center;
                 double rotation = OpeningCalculator.WallRotation(crossing.Normal);
 
                 OpeningPlacer.PlaceRoundInWall(doc,

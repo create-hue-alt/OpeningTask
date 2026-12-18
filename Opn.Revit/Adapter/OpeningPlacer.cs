@@ -41,6 +41,8 @@ namespace Opn.Revit.Adapter
                     level,
                     Autodesk.Revit.DB.Structure.StructuralType.NonStructural);
 
+                instance.get_Parameter(BuiltInParameter.INSTANCE_ELEVATION_PARAM).Set(point.Z - level.Elevation);
+
                 SetYesNo(instance, FamilyNames.WallRound, true);
                 SetLength(instance, FamilyNames.WallDiameter, diameterMm);
                 SetLength(instance, FamilyNames.WallDepth, depthMm);
