@@ -2,6 +2,8 @@
 using Opn.Core;
 using System;
 using System.ComponentModel;
+using System.Linq;
+using System.Security.Cryptography;
 
 namespace Opn.Revit.Adapter
 {
@@ -34,9 +36,9 @@ namespace Opn.Revit.Adapter
                 }
 
                 FamilyInstance instance = doc.Create.NewFamilyInstance(
-                    point, 
-                    symbol, 
-                    level, 
+                    point,
+                    symbol,
+                    level,
                     Autodesk.Revit.DB.Structure.StructuralType.NonStructural);
 
                 SetYesNo(instance, FamilyNames.WallRound, true);
@@ -55,7 +57,18 @@ namespace Opn.Revit.Adapter
 
         private static FamilySymbol FindSymbol(Document doc, string familyName, string typeName)
         {
-            throw new Exception("");
+            FamilySymbol symbol = new FilteredElementCollector(doc)
+                .OfClass(typeof(FamilySymbol))
+                .Cast<FamilySymbol>()
+                .FirstOrDefault(s => s.FamilyName == familyName && s.Name == typeName);
+
+            if (symbol == null)
+            {
+                throw new OpnException(
+                    $"В модели не загружено семейство {familyName} с типом {typeName}.");
+            }
+
+            return symbol;
         }
 
         /// <summary>
@@ -64,22 +77,51 @@ namespace Opn.Revit.Adapter
         /// </summary>
         private static Level FindLevel(Document doc, double elevationFeet)
         {
-            throw new Exception();
+            var levels = new FilteredElementCollector(doc)
+                .OfClass(typeof(Level))
+                .Cast<Level>()
+                .OrderBy(l => l.Elevation)
+                .ToList();
+            if (levels.Count == 0)
+            {
+                throw new OpnException("В модели нет уровней.");
+            }
+
+            Level below = levels.LastOrDefault(l => l.Elevation <= elevationFeet + 1e-6);
+            return below ?? levels[0];
         }
 
         private static Parameter Require(FamilyInstance instance, string name)
         {
-            throw new Exception();
+            Parameter parameter = instance.LookupParameter(name);
+            if (parameter == null || parameter.IsReadOnly)
+            {
+                throw new OpnException($"В семействе нет параметра {name} или он доступен только для чтения.");
+            }
+
+            return parameter;
         }
 
         private static void SetYesNo(FamilyInstance instance, string name, bool value)
         {
-            throw new Exception();
+            Parameter parameter = Require(instance, name);
+            if (parameter.StorageType != StorageType.Integer)
+            {
+                throw new OpnException($"Параметр {name} должен быть типа Да/Нет.");
+            }
+
+            parameter.Set(value ? 1 : 0);
         }
 
         private static void SetLength(FamilyInstance instance, string name, double milllimetrs)
         {
-            throw new Exception();
+            Parameter parameter = Require(instance, name);
+            if ( parameter.StorageType != StorageType.Double)
+            {
+                throw new OpnException($"Параметр {name} должен быть числовым.");
+            }
+
+            parameter.Set(Units.MmToFeet(milllimetrs));
         }
     }
 }

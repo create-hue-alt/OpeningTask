@@ -39,7 +39,7 @@ namespace Opn.Revit.Adapter
             }
 
             var location = wall.Location as LocationCurve;
-            if (location == null || (location.Curve is Line))
+            if (location == null || !(location.Curve is Line))
             {
                 throw new OpnException("Изогнутые стены не поддерживаются.");
             }

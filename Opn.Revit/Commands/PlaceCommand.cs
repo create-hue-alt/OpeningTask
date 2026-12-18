@@ -68,9 +68,21 @@ namespace Opn.Revit.Commands
                 Vec3 insertion = OpeningCalculator.WallInsertionPoint(crossing.Center, diameter);
                 double rotation = OpeningCalculator.WallRotation(crossing.Normal);
 
-                op
+                OpeningPlacer.PlaceRoundInWall(doc,
+                    window.Section,
+                    insertion,
+                    rotation,
+                    diameter,
+                    crossing.Thickness);
 
-return Result.Succeeded;
+                if (Math.Abs(crossing.Thickness - wall.WidthMm) > 1.0)
+                {
+                    TaskDialog.Show(
+                        "OPN",
+                        $"Отверстие поставлено, но толщина по граням {crossing.Thickness:0.#} отличается от толщины стены {wall.WidthMm:0.#}");
+                }
+
+                return Result.Succeeded;
             }
             catch (Exception ex)
             {

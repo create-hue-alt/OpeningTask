@@ -17,10 +17,10 @@ namespace Opn.Core
 
         /// <summary>
         /// Точка вставки семейства отверстия в стене. По глубине начало в середине тела,
-        /// по высоте внизу тела, поэтому точка лежит на D/2 ниже центра отверстия.
+        /// по высоте в середине тела.
         /// </summary>
         public static Vec3 WallInsertionPoint(Vec3 center, double holeDiameter)
-        { return new Vec3(center.X, center.Y, center.Z - holeDiameter / 2.0); }
+        { return center; }
 
         /// <summary>
         /// Угол поворота вокруг вертикальной оси (против часовой стрелки, если смотреть сверху),

@@ -49,7 +49,7 @@ namespace Opn.Revit.Adapter
             return new PipeData
             {
                 Start = Units.ToVec(transform.OfPoint(linkStart)),
-                End = Units.ToVec(-transform.OfPoint(linkEnd)),
+                End = Units.ToVec(transform.OfPoint(linkEnd)),
                 OuterDiameterMm = Units.FeetToMm(outer.AsDouble()),
                 LinkTransform = transform,
                 LinkStart = linkStart,
