@@ -1,9 +1,7 @@
 ﻿using Autodesk.Revit.DB;
 using Opn.Core;
 using System;
-using System.ComponentModel;
 using System.Linq;
-using System.Security.Cryptography;
 
 namespace Opn.Revit.Adapter
 {
@@ -13,17 +11,20 @@ namespace Opn.Revit.Adapter
         /// Ставит отверстие в стене одной транзакцией.
         /// Пишутся только Круглое, диаметр и глубина.
         /// </summary>
-        public static void PlaceRoundInWall(
+        public static void PlaceRound(
             Document doc,
+            HostKind hostKind,
             string section,
             Vec3 insertion,
             double rotationRadians,
             double diameterMm,
             double depthMm)
         {
-            FamilySymbol symbol = FindSymbol(doc, FamilyNames.WallFamily, FamilyNames.TypeForSection(section));
+            FamilySymbol symbol = FindSymbol(doc, FamilyNames.FamilyFor(hostKind), FamilyNames.TypeForSection(section));
             XYZ point = Units.ToXyz(insertion);
-            Level level = FindLevel(doc, point.Z);
+            Level level = hostKind == HostKind.Floor
+                ? FindNearestLevel(doc, point.Z)
+                : FindLevel(doc, point.Z);
 
             using (var t = new Transaction(doc, "OPN: Разместить отверстие на пересечении"))
             {
@@ -43,9 +44,9 @@ namespace Opn.Revit.Adapter
 
                 instance.get_Parameter(BuiltInParameter.INSTANCE_ELEVATION_PARAM).Set(point.Z - level.Elevation);
 
-                SetYesNo(instance, FamilyNames.WallRound, true);
-                SetLength(instance, FamilyNames.WallDiameter, diameterMm);
-                SetLength(instance, FamilyNames.WallDepth, depthMm);
+                SetYesNo(instance, FamilyNames.Round, true);
+                SetLength(instance, FamilyNames.Diameter, diameterMm);
+                SetLength(instance, FamilyNames.Depth, depthMm);
 
                 if (Math.Abs(rotationRadians) > 1e-9)
                 {
@@ -91,6 +92,28 @@ namespace Opn.Revit.Adapter
 
             Level below = levels.LastOrDefault(l => l.Elevation <= elevationFeet + 1e-6);
             return below ?? levels[0];
+        }
+
+        /// <summary>
+        /// Уровень ближайший к отметке. Для перекрытия это отметка верхней грани:
+        /// плита может лежать чуть ниже своего уровня.
+        /// </summary>
+        /// <param name="doc"></param>
+        /// <param name="elevationFeet"></param>
+        /// <returns></returns>
+        /// <exception cref="OpnException"></exception>
+        private static Level FindNearestLevel(Document doc, double elevationFeet)
+        {
+            Level nearest = new FilteredElementCollector(doc)
+                .OfClass(typeof(Level))
+                .Cast<Level>()
+                .OrderBy(l => Math.Abs(l.Elevation - elevationFeet))
+                .FirstOrDefault();
+            if (nearest == null)
+            {
+                throw new OpnException("В модели нет уровней.");
+            }
+            return nearest;
         }
 
         private static Parameter Require(FamilyInstance instance, string name)

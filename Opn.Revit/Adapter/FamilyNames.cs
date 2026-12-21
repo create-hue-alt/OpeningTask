@@ -1,4 +1,6 @@
-﻿namespace Opn.Revit.Adapter
+﻿using Opn.Core;
+
+namespace Opn.Revit.Adapter
 {
     /// <summary>
     /// Единственное место с именами семейств, типов и параметров.
@@ -7,10 +9,17 @@
     {
         public const string WallFamily = "LAN_Задание_Отверстие в стене_(Spr)";
 
+        public const string FloorFamily = "LAN_Задание_Отверстие в перекрытии_(Spr)";
+
         //параметры экземпляра стены, в которые пишем (все свободны, не формулы)
-        public const string WallRound = "Круглое";
-        public const string WallDiameter = "_диаметр";
-        public const string WallDepth = "_глубина";
+        public const string Round = "Круглое";
+        public const string Diameter = "_диаметр";
+        public const string Depth = "_глубина";
+
+        public static string FamilyFor(HostKind hostKind)
+        {
+            return hostKind == HostKind.Floor ? FloorFamily : WallFamily;
+        }
 
         public static readonly string[] Sections = { "ОВ", 
             "ДУ", 

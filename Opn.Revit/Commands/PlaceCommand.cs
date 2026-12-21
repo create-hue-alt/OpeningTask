@@ -65,6 +65,21 @@ namespace Opn.Revit.Commands
                 if (isFloor)
                 {
                     FloorData floor = FloorReader.Read(hostLink, hostRef, pipe);
+                    crossing = HostCrossing.Calculate(
+                        pipe.Start, pipe.End,
+                        floor.PointA, floor.NormalA,
+                        floor.PointB, floor.NormalB);
+                    hostWidthMm = floor.WidthMm;
+                }
+
+                else
+                {
+                    WallData wall = WallReader.Read(hostLink,hostRef, pipe);
+                    crossing = HostCrossing.Calculate(
+                        pipe.Start, pipe.End,
+                        wall.PointA, wall.NormalA,
+                        wall.PointB, wall.NormalB);
+                    hostWidthMm = wall.WidthMm;
                 }
                 
                 if (!crossing.Ok)
@@ -77,20 +92,21 @@ namespace Opn.Revit.Commands
                 Vec3 insertion = isFloor
                     ? OpeningCalculator.FloorInsertion(crossing.Center, crossing.Thickness)
                     : crossing.Center;
-                double rotation = OpeningCalculator.WallRotation(crossing.Normal);
+                double rotation = isFloor ? 0.0 : OpeningCalculator.WallRotation(crossing.Normal);
 
-                OpeningPlacer.PlaceRoundInWall(doc,
+                OpeningPlacer.PlaceRound(doc,
+                    window.HostKind,
                     window.Section,
                     insertion,
                     rotation,
                     diameter,
                     crossing.Thickness);
 
-                if (Math.Abs(crossing.Thickness - wall.WidthMm) > 1.0)
+                if (Math.Abs(crossing.Thickness - hostWidthMm) > 1.0)
                 {
                     TaskDialog.Show(
                         "OPN",
-                        $"Отверстие поставлено, но толщина по граням {crossing.Thickness:0.#} отличается от толщины стены {wall.WidthMm:0.#}");
+                        $"Отверстие поставлено, но толщина по граням {crossing.Thickness:0.#} отличается от толщины по типу {hostWidthMm:0.#}");
                 }
 
                 return Result.Succeeded;

@@ -40,7 +40,7 @@ namespace Opn.Revit.Adapter
             PlanarFace top = GetFace(floor, HostObjectUtils.GetTopFaces(floor), axisInFloor);
             PlanarFace bottom = GetFace(floor, HostObjectUtils.GetBottomFaces(floor), axisInFloor);
 
-            Parameter thicknss = floor.get_Parameter(BuiltInParameter.FLOOR_ATTR_THICKNESS_PARAM);
+            Parameter thickness = floor.get_Parameter(BuiltInParameter.FLOOR_ATTR_THICKNESS_PARAM);
 
             return new FloorData
             {
@@ -49,7 +49,7 @@ namespace Opn.Revit.Adapter
                 PointB = Units.ToVec(floorTransform.OfPoint(bottom.Origin)),
                 NormalB = Units.ToVec(floorTransform.OfVector(bottom.FaceNormal)),
                 // Nan: толщина неизвестна, контрольное сравнение пропускается.
-                WidthMm = thicknss == null ? double.NaN : Units.FeetToMm(thicknss.AsDouble())
+                WidthMm = thickness == null ? double.NaN : Units.FeetToMm(thickness.AsDouble())
             };
         }
 
@@ -76,7 +76,7 @@ namespace Opn.Revit.Adapter
                 || hits == null
                 || hits.Size == 0)
             {
-                throw new OpnException("Ось трубы не пересекает грань перекрытия (труба не проходит через это перекрытие).")
+                throw new OpnException("Ось трубы не пересекает грань перекрытия (труба не проходит через это перекрытие).");
             }
 
             return face;
