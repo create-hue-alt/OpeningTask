@@ -11,7 +11,7 @@ using static Opn.Core.CrossingResult;
 namespace Opn.Revit.Commands
 {
     /// <summary>
-    /// Кнопка 1, шаг 1а: круглое отверстие на пересечение труб и стены.
+    /// Кнопка 1, шаги 1а и 1б: круглое отверстие на пересечении трубы и стены или перекрытия.
     /// </summary>
     [Transaction(TransactionMode.Manual)]
     internal class PlaceCommand : IExternalCommand
@@ -46,26 +46,37 @@ namespace Opn.Revit.Commands
                     return Result.Cancelled;
                 }
 
-                Reference wallRef = PickService.PickLinked(
-                    uidoc, hostLink, "Выберите стену", e => e is Wall);
-                if (wallRef == null)
+                bool isFloor = window.HostKind == HostKind.Floor;
+
+                Reference hostRef = PickService.PickLinked(
+                    uidoc,
+                    hostLink,
+                    isFloor ? "Выберите перекрытие" : "Выберите стену",
+                    e => isFloor ? e is Floor : e is Wall);
+                if (hostRef == null)
                 {
                     return Result.Cancelled;
                 }
 
                 PipeData pipe = PipeReader.Read(pipeLink, pipeRef);
-                WallData wall = WallReader.Read(hostLink, wallRef, pipe);
 
-                CrossingResult crossing = HostCrossing.Calculate(
-                    pipe.Start, pipe.End, wall.PointA, wall.NormalA, wall.PointB, wall.NormalB);
+                CrossingResult crossing;
+                double hostWidthMm;
+                if (isFloor)
+                {
+                    FloorData floor = FloorReader.Read(hostLink, hostRef, pipe);
+                }
+                
                 if (!crossing.Ok)
                 { throw new OpnException(crossing.Error); }
 
-                if (Math.Abs(crossing.Normal.Z) > 1e-3)
+                if (!isFloor && Math.Abs(crossing.Normal.Z) > 1e-3)
                 { throw new OpnException("Стена не вертикальна, такие стены не поддерживаются."); }
 
                 double diameter = OpeningCalculator.HoleDiameter(pipe.OuterDiameterMm, window.OffsetMm);
-                Vec3 insertion = crossing.Center;
+                Vec3 insertion = isFloor
+                    ? OpeningCalculator.FloorInsertion(crossing.Center, crossing.Thickness)
+                    : crossing.Center;
                 double rotation = OpeningCalculator.WallRotation(crossing.Normal);
 
                 OpeningPlacer.PlaceRoundInWall(doc,

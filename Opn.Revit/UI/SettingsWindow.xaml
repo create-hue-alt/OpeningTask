@@ -16,6 +16,20 @@
         <TextBlock Margin="0,0,0,3" Text="Раздел" />
         <ComboBox x:Name="SectionBox" Margin="0,0,0,10" />
 
+        <TextBlock Margin="0,0,0,3" Text="Где ставим" />
+        <StackPanel Margin="0,0,0,10" Orientation="Horizontal">
+            <RadioButton
+                x:Name="WallRadio"
+                Margin="0,0,16,0"
+                Content="Стена"
+                GroupName="Host"
+                IsChecked="True" />
+            <RadioButton
+                x:Name="FloorRadio"
+                Content="Перекрытие"
+                GroupName="Host" />
+        </StackPanel>
+
         <TextBlock Margin="0,0,0,3" Text="Линк инженерной модели" />
         <ComboBox
             x:Name="PipeLinkBox"

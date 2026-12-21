@@ -2,11 +2,13 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Windows;
+using Opn.Core;
 
 namespace Opn.Revit.UI
 {
     /// <summary>
-    /// Окно настроек кнопки "Разместить отверстие на пересечение". Только показывает данные и возвращает выбор.
+    /// Окно настроек кнопки "Разместить отверстие на пересечение". 
+    /// Только показывает данные и возвращает выбор.
     /// </summary>
     public partial class SettingsWindow : Window
     {
@@ -19,6 +21,8 @@ namespace Opn.Revit.UI
         }
 
         public string Section { get; private set; }
+
+        public HostKind HostKind { get; private set; }
 
         public int PipeLinkId { get; private set; }
 
@@ -57,6 +61,7 @@ namespace Opn.Revit.UI
             }
 
             Section = (string)SectionBox.SelectedItem;
+            HostKind = FloorRadio.IsChecked == true ? HostKind.Floor : HostKind.Wall;
             PipeLinkId = pipeLink.Id;
             HostLinkId = hostLink.Id;
             OffsetMm = offset;
