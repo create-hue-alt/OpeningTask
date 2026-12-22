@@ -11,9 +11,9 @@ namespace Opn.Core
     /// </summary>
     public static class OpeningCalculator
     {
-        ///<summary>Диаметр отверстия = наружный диаметр трубы + отступ с каждой стороны.</summary>
-        public static double HoleDiameter(double pipeOuterDiameter, double offset)
-        { return pipeOuterDiameter + 2.0 * offset; }
+        ///<summary>Диаметр отверстия =  диаметр элемента + отступ с каждой стороны.</summary>
+        public static double HoleDiameter(double elementDiameter, double offset)
+        { return elementDiameter + 2.0 * offset; }
 
         /// <summary>
         /// Точка вставки в перекрытие: в плане центр отверстия, по высоте верхняя грань.

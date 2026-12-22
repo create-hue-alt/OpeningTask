@@ -4,23 +4,9 @@ using Opn.Core;
 
 namespace Opn.Revit.Adapter
 {
-    /// <summary>
-    /// Труба из линка: ось в системы модели ОТВ (мм) и в системе линка (футы), наружный диаметр.
-    /// </summary>
-    internal sealed class PipeData
-    {
-        public Vec3 Start;
-        public Vec3 End;
-        public double OuterDiameterMm;
-
-        public Transform LinkTransform;
-        public XYZ LinkStart;
-        public XYZ LinkEnd;
-    }
-
     internal static class PipeReader
     {
-        public static PipeData Read(RevitLinkInstance link, Reference reference)
+        public static AxisData Read(RevitLinkInstance link, Reference reference)
         {
             Document linkDoc = link.GetLinkDocument();
             var pipe = linkDoc.GetElement(reference.LinkedElementId) as Pipe;
@@ -46,11 +32,11 @@ namespace Opn.Revit.Adapter
             XYZ linkStart = line.GetEndPoint(0);
             XYZ linkEnd = line.GetEndPoint(1);
 
-            return new PipeData
+            return new AxisData
             {
                 Start = Units.ToVec(transform.OfPoint(linkStart)),
                 End = Units.ToVec(transform.OfPoint(linkEnd)),
-                OuterDiameterMm = Units.FeetToMm(outer.AsDouble()),
+                DiameterMm = Units.FeetToMm(outer.AsDouble()),
                 LinkTransform = transform,
                 LinkStart = linkStart,
                 LinkEnd = linkEnd

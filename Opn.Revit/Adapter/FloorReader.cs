@@ -19,7 +19,7 @@ namespace Opn.Revit.Adapter
     }
     internal static class FloorReader
     {
-        public static FloorData Read(RevitLinkInstance link, Reference reference, PipeData pipe)
+        public static FloorData Read(RevitLinkInstance link, Reference reference, AxisData axis)
         {
             Document linkDoc = link.GetLinkDocument();
             var floor = linkDoc.GetElement(reference.LinkedElementId) as Floor;
@@ -30,12 +30,12 @@ namespace Opn.Revit.Adapter
 
             Transform floorTransform = link.GetTotalTransform();
 
-            // Ось трубы переводим в систему линка перекрытия: линк трубы, затем модель ОТВ,
+            // Ось элемента переводим в систему линка перекрытия: линк элемента, затем модель ОТВ,
             // затем линк перекрытия.
-            Transform pipeToFloor = floorTransform.Inverse.Multiply(pipe.LinkTransform);
+            Transform axisToFloor = floorTransform.Inverse.Multiply(axis.LinkTransform);
             Line axisInFloor = Line.CreateBound(
-                pipeToFloor.OfPoint(pipe.LinkStart),
-                pipeToFloor.OfPoint(pipe.LinkEnd));
+                axisToFloor.OfPoint(axis.LinkStart),
+                axisToFloor.OfPoint(axis.LinkEnd));
 
             PlanarFace top = GetFace(floor, HostObjectUtils.GetTopFaces(floor), axisInFloor);
             PlanarFace bottom = GetFace(floor, HostObjectUtils.GetBottomFaces(floor), axisInFloor);
@@ -54,7 +54,7 @@ namespace Opn.Revit.Adapter
         }
 
         /// <summary>
-        /// Единственная плоская горизонтальная грань, которую пересекает ось трубы (в границах грани).
+        /// Единственная плоская горизонтальная грань, которую пересекает ось элемента (в границах грани).
         /// </summary>
         /// <param name="floor"></param>
         /// <param name="faces"></param>
@@ -76,7 +76,7 @@ namespace Opn.Revit.Adapter
                 || hits == null
                 || hits.Size == 0)
             {
-                throw new OpnException("Ось трубы не пересекает грань перекрытия (труба не проходит через это перекрытие).");
+                throw new OpnException("Ось элемента не пересекает грань перекрытия (труба не проходит через это перекрытие).");
             }
 
             return face;

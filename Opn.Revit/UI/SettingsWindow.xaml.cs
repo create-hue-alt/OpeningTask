@@ -16,7 +16,7 @@ namespace Opn.Revit.UI
         {
             InitializeComponent();
             SectionBox.ItemsSource = FamilyNames.Sections;
-            PipeLinkBox.ItemsSource = links;
+            MepLinkBox.ItemsSource = links;
             HostLinkBox.ItemsSource = links;
         }
 
@@ -24,7 +24,7 @@ namespace Opn.Revit.UI
 
         public HostKind HostKind { get; private set; }
 
-        public int PipeLinkId { get; private set; }
+        public int MepLinkId { get; private set; }
 
         public int HostLinkId { get; private set; }
 
@@ -32,7 +32,7 @@ namespace Opn.Revit.UI
 
         private void Next_Click(object sender, RoutedEventArgs e)
         {
-            var pipeLink = PipeLinkBox.SelectedItem as LinkItem;
+            var mepLink = MepLinkBox.SelectedItem as LinkItem;
             var hostLink = HostLinkBox.SelectedItem as LinkItem;
 
             if (SectionBox.SelectedItem == null)
@@ -41,12 +41,12 @@ namespace Opn.Revit.UI
                 return;
             }
 
-            if (pipeLink == null || hostLink == null)
+            if (mepLink == null || hostLink == null)
             {
                 ErrorText.Text = "Выберите оба линка.";
                 return;
             }
-            if (pipeLink.Id == hostLink.Id)
+            if (mepLink.Id == hostLink.Id)
             {
                 ErrorText.Text = "Линк инженерной модели и линк АР/КР должны быть разными";
                 return;
@@ -62,7 +62,7 @@ namespace Opn.Revit.UI
 
             Section = (string)SectionBox.SelectedItem;
             HostKind = FloorRadio.IsChecked == true ? HostKind.Floor : HostKind.Wall;
-            PipeLinkId = pipeLink.Id;
+            MepLinkId = mepLink.Id;
             HostLinkId = hostLink.Id;
             OffsetMm = offset;
             DialogResult = true;

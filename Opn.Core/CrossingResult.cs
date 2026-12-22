@@ -52,7 +52,7 @@ namespace Opn.Core
                 double length = axis.Length;
 
                 if (length < 1e-6)
-                { return CrossingResult.Fail("Ось трубы имеет нулевую длину."); }
+                { return CrossingResult.Fail("Ось элемента имеет нулевую длину."); }
 
                 Vec3 direction = axis * (1.0 / length);
                 Vec3 normalA = planeANormal.Normalized();
@@ -65,14 +65,14 @@ namespace Opn.Core
                 double denominatorB = direction.Dot(normalB);
                 
                 if (Math.Abs(denominatorA) < ParallelTolerance || Math.Abs(denominatorB)< ParallelTolerance)
-                { return CrossingResult.Fail("Труба параллельно стене."); }
+                { return CrossingResult.Fail("Ось элемента параллельна стене."); }
 
                 double tA = (planeAPoint - axisStart).Dot(normalA) / denominatorA;
                 double tB = (planeBPoint - axisStart).Dot(normalB) / denominatorB;
 
                 if (tA < -RangeTolerance || tA > length + RangeTolerance ||
                     tB < -RangeTolerance || tB >  length + RangeTolerance )
-                { return CrossingResult.Fail("Труба не пересекает обе грани стены (ось не доходит до стены или заканчивается внутри нее)."); }
+                { return CrossingResult.Fail("Элемент не пересекает обе грани основы (ось не доходит до основы или заканчивается внутри нее)."); }
 
                 return new CrossingResult
                 {

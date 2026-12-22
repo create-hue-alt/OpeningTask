@@ -24,7 +24,7 @@ namespace Opn.Revit.Adapter
 
     internal static class WallReader
     {
-        public static WallData Read(RevitLinkInstance link, Reference reference, PipeData pipe)
+        public static WallData Read(RevitLinkInstance link, Reference reference, AxisData axis)
         {
             Document linkDoc = link.GetLinkDocument();
             var wall = linkDoc.GetElement(reference.LinkedElementId) as Wall;
@@ -46,9 +46,9 @@ namespace Opn.Revit.Adapter
 
             Transform wallTransform = link.GetTotalTransform();
 
-            // Ось трубы переводим в систему линка стены: линк трубы, затем модель ОТВ, затем линк стены.
-            Transform pipeToWall = wallTransform.Inverse.Multiply(pipe.LinkTransform);
-            Line axisInWall = Line.CreateBound(pipeToWall.OfPoint(pipe.LinkStart), pipeToWall.OfPoint(pipe.LinkEnd));
+            // Ось элемента переводим в систему линка стены: линк трубы, затем модель ОТВ, затем линк стены.
+            Transform axisToWall = wallTransform.Inverse.Multiply(axis.LinkTransform);
+            Line axisInWall = Line.CreateBound(axisToWall.OfPoint(axis.LinkStart), axisToWall.OfPoint(axis.LinkEnd));
 
             PlanarFace faceA = FindHitFace(linkDoc, wall, ShellLayerType.Exterior, axisInWall);
             PlanarFace faceB = FindHitFace(linkDoc, wall, ShellLayerType.Interior, axisInWall);
@@ -64,7 +64,7 @@ namespace Opn.Revit.Adapter
         }
 
         /// <summary>
-        /// Плоская боковая грань стены, которую реально пересекает ось трубы (в границах грани)
+        /// Плоская боковая грань стены, которую реально пересекает ось элемента (в границах грани)
         /// </summary>
         private static PlanarFace FindHitFace(
             Document linkDoc,
