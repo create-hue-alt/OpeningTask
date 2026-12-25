@@ -44,6 +44,7 @@
     <Compile Include="CrossingResult.cs" />
     <Compile Include="HostKind.cs" />
     <Compile Include="OpeningCalculator.cs" />
+    <Compile Include="RectSection.cs" />
     <Compile Include="Vec3.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>

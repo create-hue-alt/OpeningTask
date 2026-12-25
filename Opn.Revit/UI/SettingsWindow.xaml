@@ -30,6 +30,20 @@
                 GroupName="Host" />
         </StackPanel>
 
+        <TextBlock Margin="0,0,0,3" Text="Форма" />
+        <StackPanel Margin="0,0,0,10" Orientation="Horizontal">
+            <RadioButton
+                x:Name="RoundRadio"
+                Margin="0,0,16,0"
+                Content="Круглое"
+                GroupName="Shape"
+                IsChecked="True" />
+            <RadioButton
+                x:Name="RectRadio"
+                Content="Прямоугольное"
+                GroupName="Shape" />
+        </StackPanel>
+
         <TextBlock Margin="0,0,0,3" Text="Линк инженерной модели" />
         <ComboBox
             x:Name="MepLinkBox"

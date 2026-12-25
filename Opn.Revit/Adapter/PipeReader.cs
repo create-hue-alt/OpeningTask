@@ -36,6 +36,7 @@ namespace Opn.Revit.Adapter
             {
                 Start = Units.ToVec(transform.OfPoint(linkStart)),
                 End = Units.ToVec(transform.OfPoint(linkEnd)),
+                isRound = true,
                 DiameterMm = Units.FeetToMm(outer.AsDouble()),
                 LinkTransform = transform,
                 LinkStart = linkStart,

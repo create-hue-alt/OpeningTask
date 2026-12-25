@@ -8,19 +8,25 @@ namespace Opn.Revit.Adapter
     internal static class OpeningPlacer
     {
         /// <summary>
-        /// Ставит отверстие в стене одной транзакцией.
-        /// Пишутся только Круглое, диаметр и глубина.
+        /// Ставит отверстие в стене или перекрытии одной транзакцией.
+        /// Пишутся только Круглое, глубина и диаметр (круглое) или длины A и B (прямоугольное).
         /// </summary>
-        public static void PlaceRound(
+        public static void Place(
             Document doc,
             HostKind hostKind,
             string section,
             Vec3 insertion,
             double rotationRadians,
+            bool isRound,
             double diameterMm,
+            double lengthAMm,
+            double lengthBMm,
             double depthMm)
         {
-            FamilySymbol symbol = FindSymbol(doc, FamilyNames.FamilyFor(hostKind), FamilyNames.TypeForSection(section));
+            FamilySymbol symbol = FindSymbol(doc,
+                FamilyNames.FamilyFor(hostKind),
+                FamilyNames.TypeForSection(section));
+
             XYZ point = Units.ToXyz(insertion);
             Level level = hostKind == HostKind.Floor
                 ? FindNearestLevel(doc, point.Z)
@@ -42,10 +48,20 @@ namespace Opn.Revit.Adapter
                     level,
                     Autodesk.Revit.DB.Structure.StructuralType.NonStructural);
 
-                instance.get_Parameter(BuiltInParameter.INSTANCE_ELEVATION_PARAM).Set(point.Z - level.Elevation);
+                instance
+                    .get_Parameter(BuiltInParameter.INSTANCE_ELEVATION_PARAM)
+                    .Set(point.Z - level.Elevation);
 
-                SetYesNo(instance, FamilyNames.Round, true);
-                SetLength(instance, FamilyNames.Diameter, diameterMm);
+                SetYesNo(instance, FamilyNames.Round, isRound);
+                if (isRound)
+                {
+                    SetLength(instance, FamilyNames.Diameter, diameterMm);
+                }
+                else
+                {
+                    SetLength(instance, FamilyNames.LengthA, lengthAMm);
+                    SetLength(instance, FamilyNames.LengthB, lengthBMm);
+                }
                 SetLength(instance, FamilyNames.Depth, depthMm);
 
                 if (Math.Abs(rotationRadians) > 1e-9)
@@ -141,7 +157,7 @@ namespace Opn.Revit.Adapter
         private static void SetLength(FamilyInstance instance, string name, double milllimetrs)
         {
             Parameter parameter = Require(instance, name);
-            if ( parameter.StorageType != StorageType.Double)
+            if (parameter.StorageType != StorageType.Double)
             {
                 throw new OpnException($"Параметр {name} должен быть числовым.");
             }

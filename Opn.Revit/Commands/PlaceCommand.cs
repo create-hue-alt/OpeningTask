@@ -13,7 +13,7 @@ using static Opn.Core.CrossingResult;
 namespace Opn.Revit.Commands
 {
     /// <summary>
-    /// Кнопка 1, шаги 1а и 1б: круглое отверстие на пересечении трубы или круглого воздуховода и стены или перекрытия.
+    /// Кнопка 1, шаги 1–3: отверстие на пересечении трубы или воздуховода (круглого, прямоугольного) и стены или перекрытия.
     /// </summary>
     [Transaction(TransactionMode.Manual)]
     internal class PlaceCommand : IExternalCommand
@@ -94,18 +94,51 @@ namespace Opn.Revit.Commands
                 if (!isFloor && Math.Abs(crossing.Normal.Z) > 1e-3)
                 { throw new OpnException("Стена не вертикальна, такие стены не поддерживаются."); }
 
-                double diameter = OpeningCalculator.HoleDiameter(axis.DiameterMm, window.OffsetMm);
                 Vec3 insertion = isFloor
                     ? OpeningCalculator.FloorInsertion(crossing.Center, crossing.Thickness)
                     : crossing.Center;
                 double rotation = isFloor ? 0.0 : OpeningCalculator.WallRotation(crossing.Normal);
+                
+                double diameter = 0;
+                double lengthA = 0;
+                double lengthB = 0;
+                
+                if (window.IsRoundHole)
+                {
+                    double size = axis.isRound
+                        ? axis.DiameterMm
+                        : RectSection.Diagonal(axis.WidthMm, axis.HeightMm);
+                    diameter = OpeningCalculator.HoleDiameter(size, window.OffsetMm);
+                }
+                else if (axis.isRound)
+                {
+                    lengthA = OpeningCalculator.HoleDiameter(axis.DiameterMm, window.OffsetMm);
+                    lengthB = lengthA;
+                }
+                else if (isFloor)
+                {
+                    RectSection.ForFloor(
+                        axis.WidthMm, axis.HeightMm, window.OffsetMm,
+                        out lengthA, out lengthB);
+                    rotation = OpeningCalculator.FloorRotation(axis.WidthDirection);
+                }
+                else
+                {
+                    RectSection.ForWall(
+                        axis.End - axis.Start, axis.WidthDirection,
+                        axis.WidthMm, axis.HeightMm, window.OffsetMm,
+                        out lengthA, out lengthB);
+                }
 
-                OpeningPlacer.PlaceRound(doc,
+                OpeningPlacer.Place(doc,
                     window.HostKind,
                     window.Section,
                     insertion,
                     rotation,
+                    window.IsRoundHole,
                     diameter,
+                    lengthA,
+                    lengthB,
                     crossing.Thickness);
 
                 if (Math.Abs(crossing.Thickness - hostWidthMm) > 1.0)
@@ -113,6 +146,15 @@ namespace Opn.Revit.Commands
                     TaskDialog.Show(
                         "OPN",
                         $"Отверстие поставлено, но толщина по граням {crossing.Thickness:0.#} отличается от толщины по типу {hostWidthMm:0.#}");
+                }
+
+                double deviation = OpeningCalculator.DeviationFromNormal(axis.End - axis.Start, crossing.Normal);
+                if (deviation > OpeningCalculator.ObliqueWarningDegrees)
+                {
+                    TaskDialog.Show(
+                        "OPN",
+                        $"Отверстие поставлено, но элемент проходит под углом {deviation:0.#}° к перпендикуляру. " +
+                        $"Размер рассчитан без учета наклона, проверьте, что элемент помещается в отверстие.");
                 }
 
                 return Result.Succeeded;

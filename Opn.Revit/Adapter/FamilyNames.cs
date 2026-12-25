@@ -16,6 +16,10 @@ namespace Opn.Revit.Adapter
         public const string Diameter = "_диаметр";
         public const string Depth = "_глубина";
 
+        // Буквы A и B латинские. Имена одинаковы для стены и перекрытия.
+        public const string LengthA = "_длина_A";
+        public const string LengthB = "_длина_B";
+
         public static string FamilyFor(HostKind hostKind)
         {
             return hostKind == HostKind.Floor ? FloorFamily : WallFamily;

@@ -24,6 +24,8 @@ namespace Opn.Revit.UI
 
         public HostKind HostKind { get; private set; }
 
+        public bool IsRoundHole { get; private set; }
+
         public int MepLinkId { get; private set; }
 
         public int HostLinkId { get; private set; }
@@ -62,6 +64,7 @@ namespace Opn.Revit.UI
 
             Section = (string)SectionBox.SelectedItem;
             HostKind = FloorRadio.IsChecked == true ? HostKind.Floor : HostKind.Wall;
+            IsRoundHole = RoundRadio.IsChecked == true;
             MepLinkId = mepLink.Id;
             HostLinkId = hostLink.Id;
             OffsetMm = offset;

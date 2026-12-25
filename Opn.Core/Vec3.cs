@@ -24,6 +24,11 @@ namespace Opn.Core
 
         public double Dot(Vec3 other) => X * other.X + Y * other.Y + Z * other.Z;
 
+        public Vec3 Cross(Vec3 other) => new Vec3(
+            Y * other.Z - Z * other.Y,
+            Z * other.X - X * other.Z,
+            X * other.Y - Y * other.X);
+
         public double Length => Math.Sqrt(Dot(this));
 
         public Vec3 Normalized()
