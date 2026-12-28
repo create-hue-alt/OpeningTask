@@ -18,6 +18,43 @@ namespace Opn.Revit.UI
             SectionBox.ItemsSource = FamilyNames.Sections;
             MepLinkBox.ItemsSource = links;
             HostLinkBox.ItemsSource = links;
+            Restore(links);
+        }
+
+        private void Restore(IList<LinkItem> links)
+        {
+            Dictionary<string, string> saved = SettingsStore.Load();
+            string value;
+
+            if (saved.TryGetValue("section", out value))
+            {
+                SectionBox.SelectedItem = value;
+            }
+            if (saved.TryGetValue("host", out value) && value == HostKind.Floor.ToString())
+            {
+                FloorRadio.IsChecked = true;
+            }
+            if (saved.TryGetValue("round", out value) && value == bool.FalseString)
+            {
+                RectRadio.IsChecked = true;
+            }
+            if (saved.TryGetValue("offset", out value))
+            {
+                OffsetBox.Text = value;
+            }
+
+             //Линк, которого нет в текущей модели, оставляем невыбранным.
+             foreach (LinkItem link in links)
+            {
+                if (saved.TryGetValue("mepLink", out value) && value == link.Id.ToString())
+                {
+                    MepLinkBox.SelectedItem = link;
+                }
+                if (saved.TryGetValue("hostLink", out value) && value == link.Id.ToString())
+                {
+                    HostLinkBox.SelectedItem = link;
+                }
+            }
         }
 
         public string Section { get; private set; }
@@ -68,6 +105,16 @@ namespace Opn.Revit.UI
             MepLinkId = mepLink.Id;
             HostLinkId = hostLink.Id;
             OffsetMm = offset;
+
+            SettingsStore.Save(new Dictionary<string, string>
+            {
+                { "section", Section },
+                { "host", HostKind.ToString()  },
+                { "round", IsRoundHole.ToString() },
+                { "offset", text },
+                { "mepLink", MepLinkId.ToString() },
+                { "hostLink", HostLinkId.ToString() }
+            });
             DialogResult = true;
         }
     }
