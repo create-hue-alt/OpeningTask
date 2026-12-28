@@ -1,5 +1,6 @@
 ﻿using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.Electrical;
 using Autodesk.Revit.DB.Mechanical;
 using Autodesk.Revit.DB.Plumbing;
 using Autodesk.Revit.UI;
@@ -13,7 +14,7 @@ using static Opn.Core.CrossingResult;
 namespace Opn.Revit.Commands
 {
     /// <summary>
-    /// Кнопка 1, шаги 1–3: отверстие на пересечении трубы или воздуховода (круглого, прямоугольного) и стены или перекрытия.
+    /// Кнопка 1, шаги 1–4: отверстие на пересечении трубы, воздуховода, лотка или короба и стены или перекрытия.
     /// </summary>
     [Transaction(TransactionMode.Manual)]
     internal class PlaceCommand : IExternalCommand
@@ -41,8 +42,8 @@ namespace Opn.Revit.Commands
                 Reference mepRef = PickService.PickLinked(
                     uidoc,
                     mepLink,
-                    "Выберите трубу или воздуховод в линке инженерной модели",
-                    e => e is Pipe || e is Duct);
+                    "Выберите трубу, воздуховод, лоток или короб в линке инженерной модели",
+                    e => e is Pipe || e is Duct || e is CableTray || e is Conduit);
                 if (mepRef == null)
                 {
                     return Result.Cancelled;
@@ -50,9 +51,15 @@ namespace Opn.Revit.Commands
 
                 // Читаем сразу, чтобы о неподходящем элементе сообщить до выбора основы.
                 Element mepElement = mepLink.GetLinkDocument().GetElement(mepRef.LinkedElementId);
-                AxisData axis = mepElement is Duct
-                    ? DuctReader.Read(mepLink, mepRef)
-                    : PipeReader.Read(mepLink, mepRef);
+                AxisData axis;
+                if (mepElement is Duct)
+                { axis = DuctReader.Read(mepLink, mepRef); }
+                else if (mepElement is CableTray)
+                { axis = CableTrayReader.Read(mepLink, mepRef); }
+                else if (mepElement is Conduit)
+                { axis = ConduitReader.Read(mepLink, mepRef); }
+                else
+                { axis = PipeReader.Read(mepLink, mepRef); }
 
                 bool isFloor = window.HostKind == HostKind.Floor;
 

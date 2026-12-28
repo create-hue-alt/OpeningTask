@@ -14,75 +14,32 @@ namespace Opn.Revit.Adapter
                 throw new OpnException("Выбранный элемент не является воздуховодом");
             }
 
-            Connector end = FindEndConnector(duct);
+            Connector end = AxisReader.FindEndConnector(duct);
             if (end == null
                 || (end.Shape != ConnectorProfileType.Round && end.Shape != ConnectorProfileType.Rectangular))
             {
                 throw new OpnException("Поддерживаются только круглые и прямоугольные воздуховоды.");
             }
 
-            var location = duct.Location as LocationCurve;
-            var line = location == null ? null : location.Curve as Line;
-            if (line == null)
-            {
-                throw new OpnException("Ось воздуховода не является прямой линией");
-            }            
+            AxisData data = AxisReader.ReadAxis(
+                link, duct,
+                "Ось воздуховода не является прямой линией");
+            data.isRound = end.Shape == ConnectorProfileType.Round;
 
-            Transform transform = link.GetTotalTransform();
-            XYZ linkStart = line.GetEndPoint(0);
-            XYZ linkEnd = line.GetEndPoint(1);
-
-            var data = new AxisData
-            {
-                Start = Units.ToVec(transform.OfPoint(linkStart)),
-                End = Units.ToVec(transform.OfPoint(linkEnd)),
-                isRound = end.Shape == ConnectorProfileType.Round,
-                LinkTransform = transform,
-                LinkStart = linkStart,
-                LinkEnd = linkEnd
-            };
-
+            const string noSize = "У воздуховода не заданы размеры сечения.";
             if (data.isRound)
             {
-                data.DiameterMm = ReadSize(duct, BuiltInParameter.RBS_CURVE_DIAMETER_PARAM);
+                data.DiameterMm = AxisReader.ReadSize(duct, BuiltInParameter.RBS_CURVE_DIAMETER_PARAM, noSize);
             }
             else
             {
-                data.WidthMm = ReadSize(duct, BuiltInParameter.RBS_CURVE_WIDTH_PARAM);
-                data.HeightMm = ReadSize(duct, BuiltInParameter.RBS_CURVE_HEIGHT_PARAM);
+                data.WidthMm = AxisReader.ReadSize(duct, BuiltInParameter.RBS_CURVE_WIDTH_PARAM, noSize);
+                data.HeightMm = AxisReader.ReadSize(duct, BuiltInParameter.RBS_CURVE_HEIGHT_PARAM, noSize);
                 // BasisX коннектора направлен вдоль ширины сечения.
-                data.WidthDirection = Units.ToVec(transform.OfVector(end.CoordinateSystem.BasisX));
+                data.WidthDirection = Units.ToVec(data.LinkTransform.OfVector(end.CoordinateSystem.BasisX));
             }
 
-            return data;
-        }
-
-        private static double ReadSize(Duct duct, BuiltInParameter id)
-        {
-            Parameter parameter = duct.get_Parameter(id);
-            if (parameter == null || !parameter.HasValue || parameter.AsDouble() <= 0)
-            {
-                throw new OpnException("У воздуховода не заданы размеры сечения.");
-            }
-
-            return Units.FeetToMm(parameter.AsDouble());
-        }
-
-
-        /// <summary>
-        /// Сечение берем с торцевого коннектора. Врезки (боковые коннекторы) не учитываем.
-        /// </summary>
-        private static Connector FindEndConnector(Duct duct)
-        {
-            foreach (Connector connector in duct.ConnectorManager.Connectors)
-            {
-                if (connector.ConnectorType == ConnectorType.End)
-                {
-                    return connector;
-                }
-            }
-
-            return null;
+            return data;               
         }
     }
 }
