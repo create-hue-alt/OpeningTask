@@ -28,18 +28,14 @@ namespace Opn.Revit.Commands
 
             try
             {
-                var links = LinkProvider.GetLoaded(doc);
-                if (links.Count < 2)
+                if (!LinkProvider.AnyLoaded(doc))
                 {
-                    throw new OpnException("Нужно два загруженных линка: инженерная модель и модель АР/КР.");
+                    throw new OpnException("Нет загруженных линков.");
                 }
 
-                var window = new SettingsWindow(links);
+                var window = new SettingsWindow();
                 new WindowInteropHelper(window).Owner = commandData.Application.MainWindowHandle;
                 if (window.ShowDialog() != true) { return Result.Cancelled; }
-
-                RevitLinkInstance mepLink = LinkProvider.Get(doc, window.MepLinkId);
-                RevitLinkInstance hostLink = LinkProvider.Get(doc, window.HostLinkId);
 
                 // Настройки общие на весь цикл. Каждое отверстие ставится своей транзакцией.
                 while (true)
@@ -48,13 +44,14 @@ namespace Opn.Revit.Commands
                     {
                         Reference mepRef = PickService.PickLinked(
                             uidoc,
-                            mepLink,
                             "Выберите трубу, воздуховод, лоток или короб (Esc: завершить)",
                             e => e is Pipe || e is Duct || e is CableTray || e is Conduit);
                         if (mepRef == null)
                         {
                             break;
                         }
+
+                        RevitLinkInstance mepLink = LinkProvider.Get(doc, mepRef);
 
                         // Читаем сразу, чтобы о неподходящем элементе сообщить до выбора основы.
                         Element mepElement = mepLink.GetLinkDocument().GetElement(mepRef.LinkedElementId);
@@ -72,13 +69,14 @@ namespace Opn.Revit.Commands
 
                         Reference hostRef = PickService.PickLinked(
                             uidoc,
-                            hostLink,
                             isFloor ? "Выберите перекрытие (Esc: завершить)" : "Выберите стену (Esc: завершить)",
                             e => isFloor ? e is Floor : e is Wall);
                         if (hostRef == null)
                         {
                             break;
                         }
+
+                        RevitLinkInstance hostLink = LinkProvider.Get(doc, hostRef);
 
                         CrossingResult crossing;
                         double hostWidthMm;
@@ -187,6 +185,7 @@ namespace Opn.Revit.Commands
 
                 // При Cancelled Revit откатил бы и уже поставленные отверстия.
                 return placed > 0 ? Result.Succeeded : Result.Cancelled;
+
             }
             catch (Exception ex)
             {
@@ -195,5 +194,5 @@ namespace Opn.Revit.Commands
             }
         }
     }
-    
+
 }

@@ -1,29 +1,25 @@
 ﻿using Autodesk.Revit.DB;
-using Opn.Revit.UI;
-using System.Collections.Generic;
+using System.Linq;
 
 namespace Opn.Revit.Adapter
 {
-    internal class LinkProvider
+    internal static class LinkProvider
     {
-        ///<summary>Загруженные линки модели ОТВ</summary>
-        public static List<LinkItem> GetLoaded(Document doc)
+        ///<summary>Есть ли в модели ОТВ хотя бы один загруженный линк.</summary>
+        public static bool AnyLoaded(Document doc)
         {
-            var result = new List<LinkItem>();
-            foreach (RevitLinkInstance instance in new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)))
-            {
-                if (instance.GetLinkDocument() != null) 
-                {
-                    result.Add(new LinkItem(instance.Id.IntegerValue, instance.Name));
-                }
-            }
-
-            return result;
+            return new FilteredElementCollector(doc)
+                .OfClass(typeof(RevitLinkInstance))
+                .Cast<RevitLinkInstance>()
+                .Any(link => link.GetLinkDocument() != null);
         }
 
-        public static RevitLinkInstance Get(Document doc, int id)
+        /// <summary>
+        /// Линк, в котором пользователь выбрал элемент.
+        /// </summary>
+        public static RevitLinkInstance Get(Document doc, Reference reference)
         {
-            var instance = doc.GetElement(new ElementId(id)) as RevitLinkInstance;
+            var instance = doc.GetElement(reference.ElementId) as RevitLinkInstance;
             if (instance == null || instance.GetLinkDocument() == null)
             {
                 throw new OpnException("Линк не найден или не загружен.");

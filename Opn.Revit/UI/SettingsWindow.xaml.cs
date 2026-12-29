@@ -12,16 +12,14 @@ namespace Opn.Revit.UI
     /// </summary>
     public partial class SettingsWindow : Window
     {
-        public SettingsWindow(IList<LinkItem> links)
+        public SettingsWindow()
         {
             InitializeComponent();
             SectionBox.ItemsSource = FamilyNames.Sections;
-            MepLinkBox.ItemsSource = links;
-            HostLinkBox.ItemsSource = links;
-            Restore(links);
+            Restore();
         }
 
-        private void Restore(IList<LinkItem> links)
+        private void Restore()
         {
             Dictionary<string, string> saved = SettingsStore.Load();
             string value;
@@ -42,19 +40,6 @@ namespace Opn.Revit.UI
             {
                 OffsetBox.Text = value;
             }
-
-             //Линк, которого нет в текущей модели, оставляем невыбранным.
-             foreach (LinkItem link in links)
-            {
-                if (saved.TryGetValue("mepLink", out value) && value == link.Id.ToString())
-                {
-                    MepLinkBox.SelectedItem = link;
-                }
-                if (saved.TryGetValue("hostLink", out value) && value == link.Id.ToString())
-                {
-                    HostLinkBox.SelectedItem = link;
-                }
-            }
         }
 
         public string Section { get; private set; }
@@ -63,16 +48,10 @@ namespace Opn.Revit.UI
 
         public bool IsRoundHole { get; private set; }
 
-        public int MepLinkId { get; private set; }
-
-        public int HostLinkId { get; private set; }
-
         public double OffsetMm { get; private set; }
 
         private void Next_Click(object sender, RoutedEventArgs e)
         {
-            var mepLink = MepLinkBox.SelectedItem as LinkItem;
-            var hostLink = HostLinkBox.SelectedItem as LinkItem;
 
             if (SectionBox.SelectedItem == null)
             {
@@ -80,19 +59,8 @@ namespace Opn.Revit.UI
                 return;
             }
 
-            if (mepLink == null || hostLink == null)
-            {
-                ErrorText.Text = "Выберите оба линка.";
-                return;
-            }
-            if (mepLink.Id == hostLink.Id)
-            {
-                ErrorText.Text = "Линк инженерной модели и линк АР/КР должны быть разными";
-                return;
-            }
-
             double offset;
-            string text = (OffsetBox.Text ?? string.Empty).Trim().Replace(',','.');
+            string text = (OffsetBox.Text ?? string.Empty).Trim().Replace(',', '.');
             if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out offset) || offset < 0)
             {
                 ErrorText.Text = "Отступ: число не меньше 0, в миллиметрах.";
@@ -102,8 +70,6 @@ namespace Opn.Revit.UI
             Section = (string)SectionBox.SelectedItem;
             HostKind = FloorRadio.IsChecked == true ? HostKind.Floor : HostKind.Wall;
             IsRoundHole = RoundRadio.IsChecked == true;
-            MepLinkId = mepLink.Id;
-            HostLinkId = hostLink.Id;
             OffsetMm = offset;
 
             SettingsStore.Save(new Dictionary<string, string>
@@ -111,9 +77,7 @@ namespace Opn.Revit.UI
                 { "section", Section },
                 { "host", HostKind.ToString()  },
                 { "round", IsRoundHole.ToString() },
-                { "offset", text },
-                { "mepLink", MepLinkId.ToString() },
-                { "hostLink", HostLinkId.ToString() }
+                { "offset", text }
             });
             DialogResult = true;
         }
