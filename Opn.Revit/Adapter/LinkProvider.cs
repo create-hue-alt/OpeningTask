@@ -1,4 +1,5 @@
 ﻿using Autodesk.Revit.DB;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Opn.Revit.Adapter
@@ -8,10 +9,17 @@ namespace Opn.Revit.Adapter
         ///<summary>Есть ли в модели ОТВ хотя бы один загруженный линк.</summary>
         public static bool AnyLoaded(Document doc)
         {
+            return GetLoaded(doc).Any();
+        }
+
+
+        /// <summary>Все загруженные линки модели ОТВ.</summary>
+        public static IEnumerable<RevitLinkInstance> GetLoaded(Document doc)
+        {
             return new FilteredElementCollector(doc)
                 .OfClass(typeof(RevitLinkInstance))
                 .Cast<RevitLinkInstance>()
-                .Any(link => link.GetLinkDocument() != null);
+                .Where(link => link.GetLinkDocument() != null);
         }
 
         /// <summary>

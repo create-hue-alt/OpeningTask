@@ -46,16 +46,48 @@ namespace Opn.Revit.Adapter
         }
 
         /// <summary>
-        /// Остальные прямые простые стены того же линка, параллельные выбранной,
+        /// Остальные прямые простые стены всех загруженных линков, параллельные выбранной,
         /// хотя бы одну грань которых пересекает ось. Близость проверяет ядро.
         /// </summary>
-        public static List<HostLayer> ReadNeighbors(RevitLinkInstance link, Reference reference, AxisData axis)
+        public static List<HostLayer> ReadNeighbors(
+            Document doc, RevitLinkInstance pickedLink, 
+            Reference reference, AxisData axis)
         {
-            Document linkDoc = link.GetLinkDocument();
-            var picked = (Wall)linkDoc.GetElement(reference.LinkedElementId);
-            XYZ pickedDirection = GetDirection(picked);
-            Line axisInWall = ToLinkAxis(link, axis);
+            var picked = (Wall)pickedLink.GetLinkDocument().GetElement(reference.LinkedElementId);
 
+            // Стены разных линков сравниваются в системе модели ОТВ.
+            XYZ pickedDirection = pickedLink.GetTotalTransform().OfVector(GetDirection(picked));
+
+            var layers = new List<HostLayer>();
+            foreach (RevitLinkInstance link in LinkProvider.GetLoaded(doc))
+            {
+                Line axisInWall = ToLinkAxis(link, axis);
+
+                foreach (Wall wall in FindNearby(link.GetLinkDocument(), axisInWall))
+                {
+                    // Id элементов уникальны только внутри своего документа.
+                    bool isPicked = link.Id == pickedLink.Id && wall.Id == picked.Id;
+                    if (isPicked || wall.WallType.Kind != WallKind.Basic)
+                    { continue; }
+
+                    XYZ direction = GetDirection(wall);
+                    if (direction == null ||
+                        link.GetTotalTransform().OfVector(direction)
+                            .CrossProduct(pickedDirection).GetLength() > ParallelTolerance)
+                    { continue; }
+
+                    HostLayer layer = ReadLayer(link, wall, axisInWall);
+                    if (layer != null)
+                    { layers.Add(layer); }
+                }
+            }
+
+            return layers;
+        }
+
+        /// <summary>Стены линка, задевающие коробку вокруг оси.</summary>
+        private static IEnumerable<Wall> FindNearby(Document linkDoc, Line axisInWall)
+        {
             XYZ a = axisInWall.GetEndPoint(0);
             XYZ b = axisInWall.GetEndPoint(1);
             double margin = Units.MmToFeet(SearchMarginMm);
@@ -63,28 +95,10 @@ namespace Opn.Revit.Adapter
                 new XYZ(Math.Min(a.X, b.X) - margin, Math.Min(a.Y, b.Y) - margin, Math.Min(a.Z, b.Z) - margin),
                 new XYZ(Math.Max(a.X, b.X) + margin, Math.Max(a.Y, b.Y) + margin, Math.Max(a.Z, b.Z) + margin));
 
-            IEnumerable<Wall> nearby = new FilteredElementCollector(linkDoc)
+            return new FilteredElementCollector(linkDoc)
                 .OfClass(typeof(Wall))
                 .WherePasses(new BoundingBoxIntersectsFilter(outline))
-                .Cast<Wall>();
-
-            var layers = new List<HostLayer>();
-            foreach (Wall wall in nearby)
-            {
-                if (wall.Id == picked.Id || wall.WallType.Kind != WallKind.Basic)
-                { continue; }
-
-                XYZ direction = GetDirection(wall);
-                if (direction == null ||
-                    direction.CrossProduct(pickedDirection).GetLength() > ParallelTolerance)
-                { continue; }
-
-                HostLayer layer = ReadLayer(link, wall, axisInWall);
-                if (layer != null)
-                { layers.Add(layer); }
-            }
-
-            return layers;
+                .Cast<Wall>();            
         }
 
         ///<summary>Направление прямой стены или null, если стена не прямая</summary>

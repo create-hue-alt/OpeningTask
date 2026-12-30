@@ -95,7 +95,7 @@ namespace Opn.Revit.Commands
                         else
                         {
                             HostLayer picked = WallReader.Read(hostLink, hostRef, axis);
-                            List<HostLayer> neighbours = WallReader.ReadNeighbors(hostLink, hostRef, axis);
+                            List<HostLayer> neighbours = WallReader.ReadNeighbors(doc, hostLink, hostRef, axis);
                             HostLayer stack = HostStack.Merge(picked, neighbours);
 
                             Vec3 extension = (axis.End - axis.Start).Normalized() * HostStack.AxisExtensionMm;
