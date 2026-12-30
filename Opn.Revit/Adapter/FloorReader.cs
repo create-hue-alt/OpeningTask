@@ -5,21 +5,13 @@ using System.Collections.Generic;
 
 namespace Opn.Revit.Adapter
 {
-    /// <summary>
-    /// Верхняя и нижняя грань перекрытия в системе модели ОТВ и толщина перекрытия.
-    /// </summary>
-
-    internal sealed class FloorData
-    {
-        public Vec3 PointA;
-        public Vec3 NormalA;
-        public Vec3 PointB;
-        public Vec3 NormalB;
-        public double WidthMm;
-    }
     internal static class FloorReader
     {
-        public static FloorData Read(RevitLinkInstance link, Reference reference, AxisData axis)
+        /// <summary>
+        /// Выбранное перекрытие: слой пакета с верхней (A) и нижней (B) гранью.
+        /// Ось должна пересекать обе грани.
+        /// </summary>
+        public static HostLayer Read(RevitLinkInstance link, Reference reference, AxisData axis)
         {
             Document linkDoc = link.GetLinkDocument();
             var floor = linkDoc.GetElement(reference.LinkedElementId) as Floor;
@@ -28,59 +20,96 @@ namespace Opn.Revit.Adapter
                 throw new OpnException("Выбранный элемент не является перекрытием.");
             }
 
-            Transform floorTransform = link.GetTotalTransform();
-
-            // Ось элемента переводим в систему линка перекрытия: линк элемента, затем модель ОТВ,
-            // затем линк перекрытия.
-            Transform axisToFloor = floorTransform.Inverse.Multiply(axis.LinkTransform);
-            Line axisInFloor = Line.CreateBound(
-                axisToFloor.OfPoint(axis.LinkStart),
-                axisToFloor.OfPoint(axis.LinkEnd));
-
-            PlanarFace top = GetFace(floor, HostObjectUtils.GetTopFaces(floor), axisInFloor);
-            PlanarFace bottom = GetFace(floor, HostObjectUtils.GetBottomFaces(floor), axisInFloor);
-
-            Parameter thickness = floor.get_Parameter(BuiltInParameter.FLOOR_ATTR_THICKNESS_PARAM);
-
-            return new FloorData
-            {
-                PointA = Units.ToVec(floorTransform.OfPoint(top.Origin)),
-                NormalA = Units.ToVec(floorTransform.OfVector(top.FaceNormal)),
-                PointB = Units.ToVec(floorTransform.OfPoint(bottom.Origin)),
-                NormalB = Units.ToVec(floorTransform.OfVector(bottom.FaceNormal)),
-                // Nan: толщина неизвестна, контрольное сравнение пропускается.
-                WidthMm = thickness == null ? double.NaN : Units.FeetToMm(thickness.AsDouble())
-            };
-        }
-
-        /// <summary>
-        /// Единственная плоская горизонтальная грань, которую пересекает ось элемента (в границах грани).
-        /// </summary>
-        /// <param name="floor"></param>
-        /// <param name="faces"></param>
-        /// <param name="axis"></param>
-        /// <returns></returns>
-        private static PlanarFace GetFace(Floor floor, IList<Reference> faces, Line axis)
-        {
-            var face = faces.Count == 1
-            ? floor.GetGeometryObjectFromReference(faces[0]) as PlanarFace
-            : null;
-
-            if (face == null || Math.Abs(face.FaceNormal.Z) < 1.0 - 1e-6)
+            if (GetFace(floor, HostObjectUtils.GetTopFaces(floor)) == null ||
+                GetFace(floor, HostObjectUtils.GetBottomFaces(floor)) == null)
             {
                 throw new OpnException("Поддерживаются только плоские горизонтальные перекрытия.");
             }
 
-            IntersectionResultArray hits;
-            if (face.Intersect(axis, out hits) != SetComparisonResult.Overlap
-                || hits == null
-                || hits.Size == 0)
+            HostLayer layer = ReadLayer(link, floor, WallReader.ToLinkAxis(link, axis));
+            if (layer == null || layer.Partial)
             {
-                throw new OpnException("Ось элемента не пересекает грань перекрытия (труба не проходит через это перекрытие).");
+                throw new OpnException("Ось элемента не пересекает грань перекрытия (элемент не проходит через это перекрытие).");
             }
 
-            return face;
+            return layer;
         }
 
+        /// <summary>
+        /// Остальные плоские горизонтальные перекрытия всех загруженных линков,
+        /// хотя бы одну грань которых пересекает ось. Близость проверяет ядро.
+        /// </summary>
+        public static List<HostLayer> ReadNeighbors(
+            Document doc, RevitLinkInstance pickedLink,
+            Reference reference, AxisData axis)
+        {
+            var layers = new List<HostLayer>();
+            foreach (RevitLinkInstance link in LinkProvider.GetLoaded(doc))
+            {
+                Line axisInFloor = WallReader.ToLinkAxis(link, axis);
+
+                foreach (Floor floor in WallReader.FindNearby<Floor>(link.GetLinkDocument(), axisInFloor))
+                {
+                    // Id элементов уникальны только внутри своего документа.
+                    if (link.Id == pickedLink.Id && floor.Id == reference.LinkedElementId)
+                    { continue; }
+
+                    HostLayer layer = ReadLayer(link, floor, axisInFloor);
+                    if (layer != null)
+                    { layers.Add(layer); }
+                }
+            }
+
+            return layers;
+        }
+
+        /// <summary>
+        /// Слой пакета или null, если перекрытие не плоское горизонтальное
+        /// или ось не попала ни в одну грань.
+        /// </summary>
+        private static HostLayer ReadLayer(RevitLinkInstance link, Floor floor, Line axis)
+        {
+            PlanarFace top = GetFace(floor, HostObjectUtils.GetTopFaces(floor));
+            PlanarFace bottom = GetFace(floor, HostObjectUtils.GetBottomFaces(floor));
+            if (top == null || bottom == null)
+            { return null; }
+
+            bool hitTop = Hits(top, axis);
+            bool hitBottom = Hits(bottom, axis);
+            if (!hitTop && !hitBottom)
+            { return null; }
+
+            Transform transform = link.GetTotalTransform();
+            Parameter thickness = floor.get_Parameter(BuiltInParameter.FLOOR_ATTR_THICKNESS_PARAM);
+
+            return new HostLayer
+            {
+                PointA = Units.ToVec(transform.OfPoint(top.Origin)),
+                NormalA = Units.ToVec(transform.OfVector(top.FaceNormal)),
+                PointB = Units.ToVec(transform.OfPoint(bottom.Origin)),
+                NormalB = Units.ToVec(transform.OfVector(bottom.FaceNormal)),
+                // NaN: толщина неизвестна, контрольное сравнение пропускается.
+                WidthMm = thickness == null ? double.NaN : Units.FeetToMm(thickness.AsDouble()),
+                Partial = !hitTop || !hitBottom
+            };
+        }
+
+        /// <summary>Единственная плоская горизонтальная грань или null.</summary>
+        private static PlanarFace GetFace(Floor floor, IList<Reference> faces)
+        {
+            var face = faces.Count == 1
+                ? floor.GetGeometryObjectFromReference(faces[0]) as PlanarFace
+                : null;
+
+            return face == null || Math.Abs(face.FaceNormal.Z) < 1.0 - 1e-6 ? null : face;
+        }
+
+        private static bool Hits(PlanarFace face, Line axis)
+        {
+            IntersectionResultArray hits;
+            return face.Intersect(axis, out hits) == SetComparisonResult.Overlap
+                && hits != null
+                && hits.Size > 0;
+        }
     }
 }

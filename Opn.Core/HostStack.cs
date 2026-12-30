@@ -95,8 +95,9 @@ namespace Opn.Core
         private static void Take(HostLayer stack, Vec3 point, Vec3 normal, Vec3 n, ref double min, ref double max)
         {
             double position = point.Dot(n);
-            if (position < min) { min = position;  stack.PointA = point; stack.NormalA = normal; }
-            if (position > max) { max = position;  stack.PointB = point; stack.NormalB = normal; }
+            // Грань A смотрит туда же, куда грань A выбранного слоя: от нее зависит поворот отверстия.
+            if (position > max) { max = position; stack.PointA = point; stack.NormalA = normal; }
+            if (position < min) { min = position; stack.PointB = point; stack.NormalB = normal; }
         }
 
         /// <summary>

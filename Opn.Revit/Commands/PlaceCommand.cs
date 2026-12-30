@@ -79,47 +79,40 @@ namespace Opn.Revit.Commands
 
                         RevitLinkInstance hostLink = LinkProvider.Get(doc, hostRef);
 
-                        CrossingResult crossing;
-                        double hostWidthMm;
+                        HostLayer picked = isFloor
+                            ? FloorReader.Read(hostLink, hostRef, axis)
+                            : WallReader.Read(hostLink, hostRef, axis);
+                        List<HostLayer> neighbours = isFloor
+                            ? FloorReader.ReadNeighbors(doc, hostLink, hostRef, axis)
+                            : WallReader.ReadNeighbors(doc, hostLink, hostRef, axis);
+                        HostLayer stack = HostStack.Merge(picked, neighbours);
+
+                        Vec3 extension = (axis.End - axis.Start).Normalized() * HostStack.AxisExtensionMm;
+                        CrossingResult crossing = HostCrossing.Calculate(
+                            axis.Start - extension, axis.End + extension,
+                            stack.PointA, stack.NormalA,
+                            stack.PointB, stack.NormalB);
+
+                        // Сравнение толщины с типом имеет смысл только для одного слоя:
+                        // в пакете могут быть зазоры и наложения.
+                        double hostWidthMm = stack.Count == 1 ? picked.WidthMm : double.NaN;
+
                         bool partial = false;
-                        if (isFloor)
+                        if (crossing.Ok)
                         {
-                            FloorData floor = FloorReader.Read(hostLink, hostRef, axis);
-                            crossing = HostCrossing.Calculate(
+                            bool entered;
+                            bool fully;
+                            HostStack.CheckPassage(
                                 axis.Start, axis.End,
-                                floor.PointA, floor.NormalA,
-                                floor.PointB, floor.NormalB);
-                            hostWidthMm = floor.WidthMm;
-                        }
-
-                        else
-                        {
-                            HostLayer picked = WallReader.Read(hostLink, hostRef, axis);
-                            List<HostLayer> neighbours = WallReader.ReadNeighbors(doc, hostLink, hostRef, axis);
-                            HostLayer stack = HostStack.Merge(picked, neighbours);
-
-                            Vec3 extension = (axis.End - axis.Start).Normalized() * HostStack.AxisExtensionMm;
-                            crossing = HostCrossing.Calculate(
-                                axis.Start - extension, axis.End + extension,
-                                stack.PointA, stack.NormalA,
-                                stack.PointB, stack.NormalB);
-
-                            // Сравнение толщины с типом имеет смысл только для одиночной стены:
-                            // в пакете могут быть зазоры и наложения.
-                            hostWidthMm = stack.Count == 1 ? picked.WidthMm : double.NaN;
-
-                            if (crossing.Ok)
+                                crossing.Center, crossing.Normal, crossing.Thickness,
+                                out entered, out fully);
+                            if (!entered)
                             {
-                                bool entered;
-                                bool fully;
-                                HostStack.CheckPassage(
-                                    axis.Start, axis.End,
-                                    crossing.Center, crossing.Normal, crossing.Thickness,
-                                    out entered, out fully);
-                                if (!entered)
-                                { throw new OpnException("Труба не доходит до стены."); }
-                                partial = !fully || stack.Partial;
+                                throw new OpnException(isFloor
+                                    ? "Элемент не доходит до перекрытия."
+                                    : "Элемент не доходит до стены.");
                             }
+                            partial = !fully || stack.Partial;
                         }
 
                         if (!crossing.Ok)

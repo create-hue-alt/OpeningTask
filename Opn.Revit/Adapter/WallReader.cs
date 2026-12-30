@@ -63,7 +63,7 @@ namespace Opn.Revit.Adapter
             {
                 Line axisInWall = ToLinkAxis(link, axis);
 
-                foreach (Wall wall in FindNearby(link.GetLinkDocument(), axisInWall))
+                foreach (Wall wall in FindNearby<Wall>(link.GetLinkDocument(), axisInWall))
                 {
                     // Id элементов уникальны только внутри своего документа.
                     bool isPicked = link.Id == pickedLink.Id && wall.Id == picked.Id;
@@ -85,20 +85,20 @@ namespace Opn.Revit.Adapter
             return layers;
         }
 
-        /// <summary>Стены линка, задевающие коробку вокруг оси.</summary>
-        private static IEnumerable<Wall> FindNearby(Document linkDoc, Line axisInWall)
+        /// <summary>Элементы линка заданного класса, задевающие коробку вокруг оси.</summary>
+        internal static IEnumerable<T> FindNearby<T>(Document linkDoc, Line axisInLink) where T : Element
         {
-            XYZ a = axisInWall.GetEndPoint(0);
-            XYZ b = axisInWall.GetEndPoint(1);
+            XYZ a = axisInLink.GetEndPoint(0);
+            XYZ b = axisInLink.GetEndPoint(1);
             double margin = Units.MmToFeet(SearchMarginMm);
             var outline = new Outline(
                 new XYZ(Math.Min(a.X, b.X) - margin, Math.Min(a.Y, b.Y) - margin, Math.Min(a.Z, b.Z) - margin),
                 new XYZ(Math.Max(a.X, b.X) + margin, Math.Max(a.Y, b.Y) + margin, Math.Max(a.Z, b.Z) + margin));
 
             return new FilteredElementCollector(linkDoc)
-                .OfClass(typeof(Wall))
+                .OfClass(typeof(T))
                 .WherePasses(new BoundingBoxIntersectsFilter(outline))
-                .Cast<Wall>();            
+                .Cast<T>();
         }
 
         ///<summary>Направление прямой стены или null, если стена не прямая</summary>
@@ -112,7 +112,7 @@ namespace Opn.Revit.Adapter
         /// <summary>
         /// Продленная ось элемента в системе линка стены: линк элемента, затем модель ОТВ, затем линк стены.
         /// </summary>
-        private static Line ToLinkAxis(RevitLinkInstance link, AxisData axis)
+        internal static Line ToLinkAxis(RevitLinkInstance link, AxisData axis)
         {
             Transform axisToWall = link.GetTotalTransform().Inverse.Multiply(axis.LinkTransform);
             XYZ start = axisToWall.OfPoint(axis.LinkStart);
