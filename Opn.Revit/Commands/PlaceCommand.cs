@@ -8,6 +8,7 @@ using Opn.Core;
 using Opn.Revit.Adapter;
 using Opn.Revit.UI;
 using System;
+using System.Collections.Generic;
 using System.Windows.Interop;
 using static Opn.Core.CrossingResult;
 
@@ -80,6 +81,7 @@ namespace Opn.Revit.Commands
 
                         CrossingResult crossing;
                         double hostWidthMm;
+                        bool partial = false;
                         if (isFloor)
                         {
                             FloorData floor = FloorReader.Read(hostLink, hostRef, axis);
@@ -92,12 +94,32 @@ namespace Opn.Revit.Commands
 
                         else
                         {
-                            WallData wall = WallReader.Read(hostLink, hostRef, axis);
+                            HostLayer picked = WallReader.Read(hostLink, hostRef, axis);
+                            List<HostLayer> neighbours = WallReader.ReadNeighbors(hostLink, hostRef, axis);
+                            HostLayer stack = HostStack.Merge(picked, neighbours);
+
+                            Vec3 extension = (axis.End - axis.Start).Normalized() * HostStack.AxisExtensionMm;
                             crossing = HostCrossing.Calculate(
-                                axis.Start, axis.End,
-                                wall.PointA, wall.NormalA,
-                                wall.PointB, wall.NormalB);
-                            hostWidthMm = wall.WidthMm;
+                                axis.Start - extension, axis.End + extension,
+                                stack.PointA, stack.NormalA,
+                                stack.PointB, stack.NormalB);
+
+                            // Сравнение толщины с типом имеет смысл только для одиночной стены:
+                            // в пакете могут быть зазоры и наложения.
+                            hostWidthMm = stack.Count == 1 ? picked.WidthMm : double.NaN;
+
+                            if (crossing.Ok)
+                            {
+                                bool entered;
+                                bool fully;
+                                HostStack.CheckPassage(
+                                    axis.Start, axis.End,
+                                    crossing.Center, crossing.Normal, crossing.Thickness,
+                                    out entered, out fully);
+                                if (!entered)
+                                { throw new OpnException("Труба не доходит до стены."); }
+                                partial = !fully || stack.Partial;
+                            }
                         }
 
                         if (!crossing.Ok)
@@ -153,6 +175,13 @@ namespace Opn.Revit.Commands
                             lengthB,
                             crossing.Thickness);
                         placed++;
+
+                        if (partial)
+                        {
+                            TaskDialog.Show(
+                                "ОТВ",
+                                "Отверстие поставлено на всю толщину, но элемент проходит не все слои полностью. Проверьте отверстие.");
+                        }
 
                         if (Math.Abs(crossing.Thickness - hostWidthMm) > 1.0)
                         {

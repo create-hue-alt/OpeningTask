@@ -43,6 +43,7 @@
   <ItemGroup>
     <Compile Include="CrossingResult.cs" />
     <Compile Include="HostKind.cs" />
+    <Compile Include="HostStack.cs" />
     <Compile Include="OpeningCalculator.cs" />
     <Compile Include="RectSection.cs" />
     <Compile Include="Vec3.cs" />
